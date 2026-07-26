@@ -1,0 +1,28 @@
+<div class="pending-container">
+  <div class="pending-card">
+    <div class="icon-wrapper" [class.rejected]="status() === 'REJECTED'">
+      <!-- Loading / Pending Icon -->
+      <svg *ngIf="status() === 'PENDING'" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="icon animate-spin">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+      </svg>
+      <!-- Rejected Icon -->
+      <svg *ngIf="status() === 'REJECTED'" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="icon text-red">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+      </svg>
+    </div>
+
+    <h2 *ngIf="status() === 'PENDING'">Account Verification Pending</h2>
+    <h2 *ngIf="status() === 'REJECTED'" class="text-red">Account Rejected</h2>
+
+    <p *ngIf="status() === 'PENDING'">
+      Your transporter credentials are currently being reviewed by our administration team. This process typically takes up to 24 hours. We will email you once your account is active.
+    </p>
+    <p *ngIf="status() === 'REJECTED'">
+      We regret to inform you that your transporter documents do not meet our compliance guidelines. Please contact support at support&#64;truckshare.com to appeal or resubmit your details.
+    </p>
+
+    <div class="actions">
+      <button (click)="onLogout()" class="btn-secondary">Log Out</button>
+    </div>
+  </div>
+</div>

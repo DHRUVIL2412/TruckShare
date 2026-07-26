@@ -1,0 +1,50 @@
+<div class="auth-container">
+  <div class="auth-card">
+    <div class="auth-header">
+      <h2>Welcome Back</h2>
+      <p>Log in to manage your cargo sharing operations</p>
+    </div>
+
+    <form (ngSubmit)="onSubmit()" #loginForm="ngForm" class="auth-form">
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input
+          type="email"
+          id="email"
+          name="email"
+          [(ngModel)]="email"
+          required
+          email
+          placeholder="name@example.com"
+          #emailInput="ngModel"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input
+          type="password"
+          id="password"
+          name="password"
+          [(ngModel)]="password"
+          required
+          placeholder="Enter your password"
+          #passwordInput="ngModel"
+        />
+      </div>
+
+      <div *ngIf="errorMessage()" class="error-banner">
+        <span>{{ errorMessage() }}</span>
+      </div>
+
+      <button type="submit" [disabled]="isLoading() || loginForm.invalid" class="btn-primary">
+        <span *ngIf="!isLoading()">Log In</span>
+        <span *ngIf="isLoading()" class="spinner">Logging in...</span>
+      </button>
+    </form>
+
+    <div class="auth-footer">
+      <p>Don't have an account? <a routerLink="/register">Register here</a></p>
+    </div>
+  </div>
+</div>

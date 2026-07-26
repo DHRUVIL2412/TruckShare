@@ -1,0 +1,445 @@
+<div class="dashboard-container">
+  <header class="dashboard-header">
+    <div class="brand">
+      <h1>TruckShare <span>Transporter Portal</span></h1>
+    </div>
+    <div class="user-meta">
+      <span>Transporter Panel</span>
+      <button (click)="onLogout()" class="btn-logout">Log Out</button>
+    </div>
+  </header>
+
+  <div class="tab-navigation">
+    <button (click)="activeTab.set('fleet')" [class.active]="activeTab() === 'fleet'">Manage Fleet</button>
+    <button (click)="activeTab.set('routes')" [class.active]="activeTab() === 'routes'">Publish Routes</button>
+    <button (click)="activeTab.set('bookings')" [class.active]="activeTab() === 'bookings'">
+      Booking Requests
+      <span *ngIf="bookings().length > 0" class="badge-count">{{ bookings().length }}</span>
+    </button>
+  </div>
+
+  <main class="dashboard-main">
+    <div *ngIf="message()" class="status-banner">
+      <span>{{ message() }}</span>
+      <button (click)="message.set(null)" class="btn-close-banner">&times;</button>
+    </div>
+
+    <!-- Fleet Management Tab -->
+    <div *ngIf="activeTab() === 'fleet'" class="tab-content">
+      <div class="grid-layout">
+        <section class="section-card form-section">
+          <h3>Register New Vehicle</h3>
+          <form (ngSubmit)="onAddTruck()" #truckForm="ngForm" class="dashboard-form">
+            <div class="form-group">
+              <label for="regNum">Registration / License Plate</label>
+              <input
+                type="text"
+                id="regNum"
+                name="regNum"
+                [(ngModel)]="newTruck.registrationNumber"
+                required
+                placeholder="e.g. CA-349-Y"
+              />
+            </div>
+            <div class="form-group">
+              <label for="vType">Vehicle Type</label>
+              <select id="vType" name="vType" [(ngModel)]="newTruck.vehicleType" required>
+                <option value="Dry Van">Dry Van</option>
+                <option value="Tanker">Tanker</option>
+                <option value="Refrigerated Box">Refrigerated Box</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="capacity">Total Capacity (kg)</label>
+              <input
+                type="number"
+                id="capacity"
+                name="capacity"
+                [(ngModel)]="newTruck.totalCapacityKg"
+                required
+                min="100"
+                placeholder="e.g. 8000"
+              />
+            </div>
+            <button type="submit" [disabled]="truckForm.invalid" class="btn-primary">Register Truck</button>
+          </form>
+        </section>
+
+        <section class="section-card list-section">
+          <h3>Current Fleet</h3>
+          <div *ngIf="trucks().length === 0" class="empty-state">
+            <p>No trucks registered yet.</p>
+          </div>
+          <div *ngIf="trucks().length > 0" class="cards-grid">
+            <div *ngFor="let truck of trucks()" class="item-card">
+              <div class="card-title">
+                <h4>{{ truck.registrationNumber }}</h4>
+                <span class="type-badge">{{ truck.vehicleType }}</span>
+              </div>
+              <div class="card-body">
+                <p>Capacity: <strong>{{ truck.totalCapacityKg | number }} kg</strong></p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Route Publishing Tab -->
+    <div *ngIf="activeTab() === 'routes'" class="tab-content">
+      <div class="grid-layout">
+        <section class="section-card form-section">
+          <h3>Publish New Route</h3>
+          <form (ngSubmit)="onPublishRoute()" #routeForm="ngForm" class="dashboard-form">
+            <div class="form-group">
+              <label for="routeTruck">Assign Truck</label>
+              <select id="routeTruck" name="routeTruck" [(ngModel)]="newRoute.truckId" required>
+                <option value="0" disabled>Select registered truck</option>
+                <option *ngFor="let truck of trucks()" [value]="truck.id">
+                  {{ truck.registrationNumber }} ({{ truck.vehicleType }} - {{ truck.totalCapacityKg }}kg)
+                </option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="src">Departure Source</label>
+              <input
+                type="text"
+                id="src"
+                name="src"
+                [(ngModel)]="newRoute.source"
+                required
+                placeholder="e.g. Los Angeles"
+              />
+            </div>
+            <div class="form-group">
+              <label for="dest">Destination City</label>
+              <input
+                type="text"
+                id="dest"
+                name="dest"
+                [(ngModel)]="newRoute.destination"
+                required
+                placeholder="e.g. Seattle"
+              />
+            </div>
+            <div class="form-group">
+              <label for="rate">Rate per Km ($)</label>
+              <input
+                type="number"
+                id="rate"
+                name="rate"
+                [(ngModel)]="newRoute.ratePerKm"
+                required
+                min="0.1"
+                step="0.01"
+                placeholder="e.g. 1.85"
+              />
+            </div>
+            <div class="form-group dynamic-stops-group">
+              <label>Intermediate Stops & Distances</label>
+              <div class="dynamic-stops-list">
+                <div *ngFor="let stop of stopsList; let i = index" class="dynamic-stop-row">
+                  <input
+                    type="text"
+                    [name]="'stopLoc_' + i"
+                    [(ngModel)]="stop.location"
+                    required
+                    placeholder="Stop Location"
+                    class="stop-input-loc"
+                  />
+                  <input
+                    type="number"
+                    [name]="'stopDist_' + i"
+                    [(ngModel)]="stop.distanceFromPreviousKm"
+                    required
+                    min="1"
+                    placeholder="Km from Previous"
+                    class="stop-input-km"
+                  />
+                  <button type="button" (click)="removeStopInput(i)" class="btn-remove-stop">&times;</button>
+                </div>
+              </div>
+              <button type="button" (click)="addStopInput()" class="btn-secondary btn-add-stop">+ Add Stop</button>
+            </div>
+            <div class="form-group">
+              <label for="depDate">Departure Date</label>
+              <input
+                type="date"
+                id="depDate"
+                name="depDate"
+                [(ngModel)]="newRoute.departureDate"
+                required
+              />
+            </div>
+            <button type="submit" [disabled]="routeForm.invalid || newRoute.truckId == 0" class="btn-primary">Publish Route</button>
+          </form>
+        </section>
+
+        <section class="section-card list-section">
+          <h3>Published Journeys</h3>
+          <div *ngIf="routes().length === 0" class="empty-state">
+            <p>No routes published yet.</p>
+          </div>
+          <div *ngIf="routes().length > 0" class="cards-grid">
+            <div *ngFor="let journey of routes()" class="item-card journey-card">
+              <div class="journey-flow">
+                <strong>{{ journey.source }}</strong>
+                <span class="arrow">&rarr;</span>
+                <strong>{{ journey.destination }}</strong>
+              </div>
+              <div class="journey-meta">
+                <p>Departure: {{ journey.departureDate }}</p>
+                <p>Assigned Truck: <code>{{ journey.truckRegistrationNumber }}</code></p>
+                <p *ngIf="journey.stops && journey.stops.length > 0">
+                  Stops:
+                  <span class="stops-lbl" *ngFor="let stop of journey.stops; let last = last">
+                    {{ stop.location }} (+{{ stop.distanceFromPreviousKm }} km)<span *ngIf="!last">, </span>
+                  </span>
+                </p>
+                <p>Rate: <span class="rate-lbl">${{ journey.ratePerKm | number:'1.2-2' }}/km</span> (Distance: {{ journey.distanceKm }} km)</p>
+                <div class="capacity-bar-wrapper">
+                  <div class="capacity-labels">
+                    <span>Available: {{ journey.availableCapacityKg }} kg</span>
+                    <span>Total: {{ journey.totalCapacityKg }} kg</span>
+                  </div>
+                  <div class="bar-outer">
+                    <div class="bar-inner" [style.width.%]="(journey.availableCapacityKg! / journey.totalCapacityKg!) * 100"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Booking Requests Tab -->
+    <div *ngIf="activeTab() === 'bookings'" class="tab-content">
+      <!-- Section 1: Active Cargo Orders -->
+      <section class="section-card">
+        <h3>Active Cargo Orders</h3>
+        <div *ngIf="activeBookings().length === 0" class="empty-state">
+          <p>No active cargo bookings at this time.</p>
+        </div>
+
+        <div *ngIf="activeBookings().length > 0" class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Booking ID</th>
+                <th>Shipper</th>
+                <th>Journey</th>
+                <th>Required Capacity</th>
+                <th>Cargo Type</th>
+                <th>Income</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let booking of activeBookings()">
+                <td>#{{ booking.id }}</td>
+                <td>{{ booking.customerEmail }}</td>
+                <td>
+                  <div class="table-journey">
+                    {{ booking.source }} &rarr; {{ booking.destination }}
+                    <span class="dep-lbl">({{ booking.departureDate }})</span>
+                  </div>
+                </td>
+                <td><strong>{{ booking.bookedCapacityKg | number }} kg</strong></td>
+                <td>
+                  <span class="cargo-type-badge">{{ booking.cargoType }}</span>
+                </td>
+                <td><span class="price-lbl">${{ booking.totalCost | number:'1.2-2' }}</span></td>
+                <td>
+                  <span class="status-badge" [class]="booking.status.toLowerCase()">
+                    {{ booking.status }}
+                  </span>
+                </td>
+                <td>
+                  <div class="action-buttons" *ngIf="booking.status === 'REQUESTED'">
+                    <button (click)="onUpdateBooking(booking.id, 'ACCEPTED')" class="btn-action approve">Accept</button>
+                    <button (click)="onDeclineClick(booking.id)" class="btn-action reject">Decline</button>
+                  </div>
+                  <div class="action-buttons" *ngIf="booking.status === 'ACCEPTED' || booking.status === 'IN_TRANSIT' || booking.status === 'REACHED_STOP'">
+                    <button (click)="onViewTimeline(booking.id)" class="btn-action timeline-btn">View Timeline</button>
+                    <button (click)="onSelectBookingForTracking(booking.id)" class="btn-action tracking-btn">Post Update</button>
+                    <button (click)="onUpdateBooking(booking.id, 'CANCELLED')" class="btn-action cancel-btn">Cancel</button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Section 2: Previous Trips & Completed History -->
+      <section class="section-card list-section">
+        <h3>Previous Trips & Completed History</h3>
+        <div *ngIf="historicalBookings().length === 0" class="empty-state">
+          <p>No historical trips found.</p>
+        </div>
+
+        <div *ngIf="historicalBookings().length > 0" class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Booking ID</th>
+                <th>Shipper</th>
+                <th>Journey</th>
+                <th>Cargo Weight</th>
+                <th>Cargo Type</th>
+                <th>Total Income</th>
+                <th>Final Status</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let booking of historicalBookings()">
+                <td>#{{ booking.id }}</td>
+                <td>{{ booking.customerEmail }}</td>
+                <td>
+                  <div class="table-journey">
+                    {{ booking.source }} &rarr; {{ booking.destination }}
+                    <span class="dep-lbl">({{ booking.departureDate }})</span>
+                  </div>
+                </td>
+                <td><strong>{{ booking.bookedCapacityKg | number }} kg</strong></td>
+                <td>
+                  <span class="cargo-type-badge">{{ booking.cargoType }}</span>
+                </td>
+                <td><span class="price-lbl">${{ booking.totalCost | number:'1.2-2' }}</span></td>
+                <td>
+                  <span class="status-badge" [class]="booking.status.toLowerCase()">
+                    {{ booking.status }}
+                  </span>
+                </td>
+                <td>
+                  <div class="action-buttons inline-closed">
+                    <button (click)="onViewTimeline(booking.id)" class="btn-action timeline-btn">View Timeline</button>
+                    <p *ngIf="booking.rejectionReason" class="rejection-lbl">Reason: "{{ booking.rejectionReason }}"</p>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Tracking Update Form (Modal Overlay / Inline Card) -->
+      <section *ngIf="selectedBookingId()" class="section-card modal-section">
+        <div class="modal-header">
+          <h3>Post Cargo Tracking Update (Booking #{{ selectedBookingId() }})</h3>
+          <button (click)="selectedBookingId.set(null)" class="btn-close-modal">&times;</button>
+        </div>
+        <form (ngSubmit)="onSubmitTracking()" #trackingForm="ngForm" class="dashboard-form horizontal-form" *ngIf="getBookingById(selectedBookingId()!) as booking">
+          <div class="booking-context-info">
+            <span class="dest-label-badge">📍 Destination Address: <strong>{{ booking.destination }}</strong></span>
+            <span class="route-segment-badge">Segment: {{ booking.source }} &rarr; {{ booking.destination }}</span>
+          </div>
+
+          <div class="form-group">
+            <label for="loc">Current Location</label>
+            <input
+              type="text"
+              id="loc"
+              name="loc"
+              [(ngModel)]="currentLocation"
+              required
+              placeholder="e.g. Albuquerque, NM"
+            />
+          </div>
+          <div class="form-group">
+            <label for="msg">Status Message</label>
+            <input
+              type="text"
+              id="msg"
+              name="msg"
+              [(ngModel)]="statusMessage"
+              required
+              placeholder="e.g. Reached / Delivered"
+            />
+          </div>
+
+          <!-- Auto-Suggestion for Trip Completion -->
+          <div class="suggestion-alert" *ngIf="isCompletionSuggested(booking)">
+            <span>💡 <strong>Suggestion:</strong> Destination reached and cargo is delivered. Would you like to mark this trip as <strong>COMPLETED</strong>?</span>
+            <button type="button" (click)="markBookingCompleted(booking.id)" class="btn-action approve btn-suggest-complete">Yes, Complete Trip</button>
+          </div>
+
+          <button type="submit" [disabled]="trackingForm.invalid" class="btn-primary">Post Tracking Status</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <!-- Modal: Reject Booking Reason Prompt -->
+  <div class="modal-backdrop" *ngIf="rejectingBookingId()">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Decline Booking Request (#{{ rejectingBookingId() }})</h3>
+        <button (click)="rejectingBookingId.set(null)" class="btn-close">&times;</button>
+      </div>
+      <form (ngSubmit)="onSubmitRejection()" #rejectionForm="ngForm">
+        <div class="modal-body">
+          <p class="prompt-msg">Please specify a reason for rejecting this booking request. This reason is required and will be shared with the customer.</p>
+          <div class="form-group">
+            <label for="rejectionReason">Reason for Denial</label>
+            <select
+              id="rejectionReason"
+              name="rejectionReason"
+              [(ngModel)]="rejectionReasonText"
+              required
+              class="form-control"
+            >
+              <option value="" disabled selected>Select a reason...</option>
+              <option value="Capacity full">Capacity full</option>
+              <option value="Route unavailable">Route unavailable</option>
+              <option value="Scheduling conflict">Scheduling conflict</option>
+              <option value="Incompatible cargo attributes">Incompatible cargo attributes</option>
+              <option value="Custom rate disagreement">Custom rate disagreement</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" (click)="rejectingBookingId.set(null)" class="btn-cancel">Cancel</button>
+          <button type="submit" [disabled]="rejectionForm.invalid" class="btn-action reject">Confirm Decline</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: View Timeline -->
+  <div class="modal-backdrop" *ngIf="viewingTimelineBookingId()">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Shipment Transit Log (Booking #{{ viewingTimelineBookingId() }})</h3>
+        <button (click)="viewingTimelineBookingId.set(null)" class="btn-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div *ngIf="viewingTimelineUpdates().length === 0" class="empty-state">
+          <p>No tracking updates have been recorded for this cargo yet.</p>
+        </div>
+        <div class="tracking-timeline-container" *ngIf="viewingTimelineUpdates().length > 0">
+          <div class="timeline-scroll">
+            <div class="timeline-step" *ngFor="let update of viewingTimelineUpdates()">
+              <div class="timeline-badge"></div>
+              <div class="timeline-panel">
+                <div class="timeline-heading">
+                  <h4 class="timeline-title">{{ update.currentLocation }}</h4>
+                  <p><small class="text-muted">{{ update.timestamp | date:'medium' }}</small></p>
+                </div>
+                <div class="timeline-body">
+                  <p>{{ update.statusMessage }}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button (click)="viewingTimelineBookingId.set(null)" class="btn-cancel">Close</button>
+      </div>
+    </div>
+  </div>
+</div>

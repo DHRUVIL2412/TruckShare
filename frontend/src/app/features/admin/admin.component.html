@@ -1,0 +1,518 @@
+<div class="dashboard-container">
+  <header class="dashboard-header">
+    <div class="brand">
+      <h1>TruckShare <span>Admin Portal</span></h1>
+    </div>
+    <div class="user-meta">
+      <span>Administrator</span>
+      <button (click)="onLogout()" class="btn-logout">Log Out</button>
+    </div>
+  </header>
+
+  <!-- Navigation Tab Bar -->
+  <div class="tab-navigation">
+    <button (click)="setTab('requests')" [class.active]="currentTab() === 'requests'">Verification Requests</button>
+    <button (click)="setTab('users')" [class.active]="currentTab() === 'users'">Manage Users</button>
+    <button (click)="setTab('fleet')" [class.active]="currentTab() === 'fleet'">Manage Fleet</button>
+    <button (click)="setTab('tracking')" [class.active]="currentTab() === 'tracking'">Track Cargo</button>
+    <button (click)="setTab('trips')" [class.active]="currentTab() === 'trips'">Monitor Trips</button>
+  </div>
+
+  <main class="dashboard-main">
+    <!-- Status Message Banner -->
+    <div *ngIf="message()" class="status-banner">
+      <span>{{ message() }}</span>
+      <button (click)="message.set(null)" class="btn-close-banner">&times;</button>
+    </div>
+
+    <!-- TAB 1: Verification Requests -->
+    <section class="section-card" *ngIf="currentTab() === 'requests'">
+      <div class="section-header">
+        <h2>Transporter Verification Requests</h2>
+        <button (click)="loadTransporters()" class="btn-refresh" [disabled]="isLoading()">Refresh</button>
+      </div>
+
+      <div *ngIf="isLoading()" class="loading-state">
+        <div class="spinner"></div>
+        <p>Loading transporter requests...</p>
+      </div>
+
+      <div *ngIf="!isLoading() && transporters().length === 0" class="empty-state">
+        <p>No transporter registration requests found.</p>
+      </div>
+
+      <div *ngIf="!isLoading() && transporters().length > 0" class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>User ID</th>
+              <th>Transporter Email</th>
+              <th>License Number</th>
+              <th>Verification Doc</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of transporters()">
+              <td>{{ item.userId }}</td>
+              <td>{{ item.email }}</td>
+              <td><code>{{ item.licenseNumber }}</code></td>
+              <td>
+                <a [href]="item.verificationDocUrl" target="_blank" class="doc-link">View Document</a>
+              </td>
+              <td>
+                <span class="status-badge" [class]="item.status.toLowerCase()">
+                  {{ item.status }}
+                </span>
+              </td>
+              <td>
+                <div class="action-buttons" *ngIf="item.status === 'PENDING'">
+                  <button (click)="onVerify(item.userId, 'APPROVED')" class="btn-action approve">Approve</button>
+                  <button (click)="onVerify(item.userId, 'REJECTED')" class="btn-action reject">Reject</button>
+                </div>
+                <div *ngIf="item.status !== 'PENDING'" class="text-muted text-resolved">
+                  Resolved
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 2: User Management -->
+    <section class="section-card" *ngIf="currentTab() === 'users'">
+      <div class="section-header">
+        <h2>User Account Management</h2>
+        <button (click)="loadUsers()" class="btn-refresh" [disabled]="isLoading()">Refresh</button>
+      </div>
+
+      <div *ngIf="isLoading()" class="loading-state">
+        <div class="spinner"></div>
+        <p>Loading system users...</p>
+      </div>
+
+      <div *ngIf="!isLoading() && users().length === 0" class="empty-state">
+        <p>No user accounts found in the database.</p>
+      </div>
+
+      <div *ngIf="!isLoading() && users().length > 0" class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>User ID</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Verification Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let user of users()">
+              <td>{{ user.id }}</td>
+              <td>{{ user.email }}</td>
+              <td>
+                <span class="role-badge" [class]="user.role.toLowerCase()">{{ user.role }}</span>
+              </td>
+              <td>
+                <span class="status-badge" [class]="user.verificationStatus.toLowerCase()">
+                  {{ user.verificationStatus }}
+                </span>
+              </td>
+              <td>
+                <div class="action-buttons">
+                  <button (click)="onEditUser(user)" class="btn-action edit">Edit</button>
+                  <button (click)="onResetPasswordClick(user)" class="btn-action reset-pwd">Reset Password</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: Fleet Management -->
+    <section class="section-card" *ngIf="currentTab() === 'fleet'">
+      <div class="section-header">
+        <h2>Global Fleet Directory</h2>
+        <button (click)="loadFleet()" class="btn-refresh" [disabled]="isLoading()">Refresh</button>
+      </div>
+
+      <div *ngIf="isLoading()" class="loading-state">
+        <div class="spinner"></div>
+        <p>Loading fleet database...</p>
+      </div>
+
+      <div *ngIf="!isLoading() && fleet().length === 0" class="empty-state">
+        <p>No registered trucks found in the system.</p>
+      </div>
+
+      <div *ngIf="!isLoading() && fleet().length > 0" class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Truck ID</th>
+              <th>Registration Number</th>
+              <th>Vehicle Type</th>
+              <th>Total Capacity (kg)</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let truck of fleet()">
+              <td>{{ truck.id }}</td>
+              <td><code>{{ truck.registrationNumber }}</code></td>
+              <td>{{ truck.vehicleType }}</td>
+              <td>{{ truck.totalCapacityKg | number }} kg</td>
+              <td>
+                <div class="action-buttons">
+                  <button (click)="onEditTruck(truck)" class="btn-action edit">Edit</button>
+                  <button (click)="onDeleteTruck(truck.id)" class="btn-action delete">Delete</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 4: Cargo Tracking -->
+    <section class="section-card" *ngIf="currentTab() === 'tracking'">
+      <div class="section-header">
+        <h2>Unified Cargo Tracking Portal</h2>
+      </div>
+
+      <div class="tracking-search-bar">
+        <div class="input-group">
+          <label for="trackingIdInput">Enter Booking ID</label>
+          <input
+            id="trackingIdInput"
+            type="text"
+            [(ngModel)]="searchBookingId"
+            placeholder="e.g. 1"
+            class="form-control"
+          />
+        </div>
+        <button (click)="onSearchTracking()" class="btn-search" [disabled]="isLoading()">Search Timeline</button>
+      </div>
+
+      <div *ngIf="searchError()" class="search-error-banner">
+        {{ searchError() }}
+      </div>
+
+      <div *ngIf="isLoading()" class="loading-state">
+        <div class="spinner"></div>
+        <p>Searching tracking history...</p>
+      </div>
+
+      <!-- User & Trip Records Profile Card (Locating specific users & trip records by Booking ID) -->
+      <div class="booking-profile-card" *ngIf="!isLoading() && searchedBooking() as b">
+        <h3>Trip Record Profile (Booking #{{ b.id }})</h3>
+        
+        <div class="profile-grid">
+          <!-- 1. Shipper User Details -->
+          <div class="profile-block">
+            <h4>Shipper / Customer Account</h4>
+            <p><span class="lbl">Customer ID:</span> <strong>#{{ b.customerId }}</strong></p>
+            <p><span class="lbl">Email Address:</span> <strong>{{ b.customerEmail }}</strong></p>
+            <p><span class="lbl">Cargo Space Cost:</span> <strong class="text-success">${{ b.totalCost | number:'1.2-2' }}</strong></p>
+          </div>
+
+          <!-- 2. Carrier User Details -->
+          <div class="profile-block" *ngIf="searchedTrip() as trip">
+            <h4>Transporter Account</h4>
+            <p><span class="lbl">Transporter ID:</span> <strong>#{{ trip.transporterId || 'N/A' }}</strong></p>
+            <p><span class="lbl">Email Address:</span> <strong>{{ trip.transporterEmail || 'N/A' }}</strong></p>
+            <p><span class="lbl">Vehicle Type:</span> <code>{{ trip.truck.vehicleType || 'N/A' }}</code></p>
+          </div>
+
+          <!-- 3. Cargo Status Details -->
+          <div class="profile-block">
+            <h4>Cargo Shipment Status</h4>
+            <p><span class="lbl">Cargo Type:</span> <span class="cargo-type-badge">{{ b.cargoType }}</span></p>
+            <p><span class="lbl">Booked Weight:</span> <strong>{{ b.bookedCapacityKg | number }} kg</strong></p>
+            <p><span class="lbl">Current Status:</span> 
+              <span class="status-badge" [class]="b.status.toLowerCase()">{{ b.status }}</span>
+            </p>
+          </div>
+
+          <!-- 4. Route Journey Details -->
+          <div class="profile-block" *ngIf="searchedTrip() as trip">
+            <h4>Trip & Routing Details</h4>
+            <p><span class="lbl">Source City:</span> <strong>{{ b.source }}</strong></p>
+            <p><span class="lbl">Destination:</span> <strong>{{ b.destination }}</strong></p>
+            <p><span class="lbl">Departure Date:</span> <strong>{{ trip.route.departureDate }}</strong></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tracking Timeline -->
+      <div class="tracking-timeline-container" *ngIf="!isLoading() && trackingUpdates().length > 0">
+        <h3>Shipment Transit Log (Booking #{{ searchBookingId() }})</h3>
+        <div class="timeline-scroll">
+          <div class="timeline-step" *ngFor="let update of trackingUpdates()">
+            <div class="timeline-badge"></div>
+            <div class="timeline-panel">
+              <div class="timeline-heading">
+                <h4 class="timeline-title">{{ update.currentLocation }}</h4>
+                <p><small class="text-muted">{{ update.timestamp | date:'medium' }}</small></p>
+              </div>
+              <div class="timeline-body">
+                <p>{{ update.statusMessage }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: Monitor Trips -->
+    <section class="section-card" *ngIf="currentTab() === 'trips'">
+      <div class="section-header">
+        <h2>Monitor Active Trips</h2>
+        
+        <div class="trip-filter-select">
+          <label for="tripFilter" class="filter-lbl">Show:</label>
+          <select id="tripFilter" [(ngModel)]="tripsFilter" class="filter-dropdown">
+            <option value="all">All Trips</option>
+            <option value="active">Live Active Trips</option>
+            <option value="historical">Completed / Previous Trips</option>
+          </select>
+        </div>
+
+        <button (click)="loadTrips()" class="btn-refresh" [disabled]="isLoading()">Refresh</button>
+      </div>
+
+      <div *ngIf="isLoading()" class="loading-state">
+        <div class="spinner"></div>
+        <p>Loading trips...</p>
+      </div>
+
+      <div *ngIf="!isLoading() && filteredTrips().length === 0" class="empty-state">
+        <p>No matching routes or journeys found in the system.</p>
+      </div>
+
+      <div *ngIf="!isLoading() && filteredTrips().length > 0" class="cards-grid">
+        <div *ngFor="let trip of filteredTrips()" class="item-card journey-card">
+          <div class="journey-flow">
+            <strong>{{ trip.route.source }}</strong>
+            <span class="arrow">&rarr;</span>
+            <strong>{{ trip.route.destination }}</strong>
+          </div>
+          <div class="journey-meta">
+            <p>Departure: <strong>{{ trip.route.departureDate }}</strong></p>
+            <p>Assigned Truck: <code>{{ trip.truck.registrationNumber || 'None' }}</code> ({{ trip.truck.vehicleType }})</p>
+            <p *ngIf="trip.route.stops && trip.route.stops.length > 0">
+              Stops: 
+              <span class="stops-lbl" *ngFor="let stop of trip.route.stops; let last = last">
+                {{ stop.location }} (+{{ stop.distanceFromPreviousKm }} km)<span *ngIf="!last">, </span>
+              </span>
+            </p>
+            <p>Participating Bookings: <strong>{{ trip.bookings.length }}</strong></p>
+            <button (click)="onViewTripDetails(trip)" class="btn-primary details-btn">View Full Details</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= MODALS & OVERLAYS ================= -->
+
+  <!-- Modal 1: Edit User -->
+  <div class="modal-backdrop" *ngIf="editingUser()">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Edit User Account (#{{ editingUser()?.id }})</h3>
+        <button (click)="editingUser.set(null)" class="btn-close">&times;</button>
+      </div>
+      <div class="modal-body" *ngIf="editingUser() as user">
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" [(ngModel)]="user.email" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label>System Role</label>
+          <select [(ngModel)]="user.role" class="form-control">
+            <option value="CUSTOMER">CUSTOMER</option>
+            <option value="TRANSPORTER">TRANSPORTER</option>
+            <option value="ADMIN">ADMIN</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Verification Status</label>
+          <select [(ngModel)]="user.verificationStatus" class="form-control">
+            <option value="PENDING">PENDING</option>
+            <option value="APPROVED">APPROVED</option>
+            <option value="REJECTED">REJECTED</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button (click)="editingUser.set(null)" class="btn-cancel">Cancel</button>
+        <button (click)="onSaveUser()" class="btn-save">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Reset Password -->
+  <div class="modal-backdrop" *ngIf="passwordResetUser()">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Reset User Password</h3>
+        <button (click)="passwordResetUser.set(null)" class="btn-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p>Resetting password for user: <strong>{{ passwordResetUser()?.email }}</strong></p>
+        <div class="form-group">
+          <label>New Password</label>
+          <input type="password" [(ngModel)]="newPassword" placeholder="Enter new password" class="form-control" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button (click)="passwordResetUser.set(null)" class="btn-cancel">Cancel</button>
+        <button (click)="onSavePassword()" class="btn-save approve">Reset Password</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Edit Truck -->
+  <div class="modal-backdrop" *ngIf="editingTruck()">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Edit Fleet Vehicle (#{{ editingTruck()?.id }})</h3>
+        <button (click)="editingTruck.set(null)" class="btn-close">&times;</button>
+      </div>
+      <div class="modal-body" *ngIf="editingTruck() as truck">
+        <div class="form-group">
+          <label>Registration Number</label>
+          <input type="text" [(ngModel)]="truck.registrationNumber" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label>Vehicle Type</label>
+          <input type="text" [(ngModel)]="truck.vehicleType" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label>Total Capacity (kg)</label>
+          <input type="number" [(ngModel)]="truck.totalCapacityKg" class="form-control" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button (click)="editingTruck.set(null)" class="btn-cancel">Cancel</button>
+        <button (click)="onSaveTruck()" class="btn-save">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: View Full Trip Details -->
+  <div class="modal-backdrop" *ngIf="selectedTrip()">
+    <div class="modal-card wide-modal">
+      <div class="modal-header">
+        <h3>Detailed Trip Monitor - Route #{{ selectedTrip()?.route?.id }}</h3>
+        <button (click)="selectedTrip.set(null)" class="btn-close">&times;</button>
+      </div>
+      <div class="modal-body scrollable-modal-body" *ngIf="selectedTrip() as trip">
+        <!-- 1. Route Summary -->
+        <div class="details-section">
+          <h4>Journey Routing Info</h4>
+          <div class="details-grid">
+            <div><span class="lbl">Origin:</span> <strong>{{ trip.route.source }}</strong></div>
+            <div><span class="lbl">Destination:</span> <strong>{{ trip.route.destination }}</strong></div>
+            <div><span class="lbl">Departure Date:</span> <strong>{{ trip.route.departureDate }}</strong></div>
+            <div><span class="lbl">Rate per Km:</span> <strong>${{ trip.route.ratePerKm | number:'1.2-2' }}/km</strong></div>
+            <div><span class="lbl">Total Distance:</span> <strong>{{ trip.route.distanceKm }} km</strong></div>
+            <div><span class="lbl">Available Capacity:</span> <strong>{{ trip.route.availableCapacityKg | number }} kg / {{ trip.route.totalCapacityKg | number }} kg</strong></div>
+          </div>
+          <div class="stops-box" *ngIf="trip.route.stops && trip.route.stops.length > 0">
+            <span class="lbl">Intermediate Stops:</span>
+            <div class="stops-badges-list">
+              <span class="stop-badge" *ngFor="let s of trip.route.stops">
+                {{ s.location }} (+{{ s.distanceFromPreviousKm }} km)
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Assigned Truck Info -->
+        <div class="details-section">
+          <h4>Assigned Fleet Truck</h4>
+          <div class="details-grid" *ngIf="trip.truck">
+            <div><span class="lbl">Registration / Plate:</span> <code>{{ trip.truck.registrationNumber }}</code></div>
+            <div><span class="lbl">Vehicle Type:</span> <strong>{{ trip.truck.vehicleType }}</strong></div>
+            <div><span class="lbl">Total Capacity:</span> <strong>{{ trip.truck.totalCapacityKg | number }} kg</strong></div>
+          </div>
+          <p class="text-danger" *ngIf="!trip.truck">No vehicle is assigned to this route!</p>
+        </div>
+
+        <!-- 3. Participating Shippers (Bookings) -->
+        <div class="details-section">
+          <h4>Participating Shippers / Customers</h4>
+          <div *ngIf="trip.bookings.length === 0" class="empty-detail-state">
+            <p>No bookings have been made on this route yet.</p>
+          </div>
+          <div *ngIf="trip.bookings.length > 0" class="details-table-wrapper">
+            <table class="details-table">
+              <thead>
+                <tr>
+                  <th>Booking ID</th>
+                  <th>Customer Email</th>
+                  <th>Segment</th>
+                  <th>Weight</th>
+                  <th>Total Cost</th>
+                  <th>Cargo Type</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let b of trip.bookings">
+                  <td><strong>#{{ b.id }}</strong></td>
+                  <td>{{ b.customerEmail }}</td>
+                  <td>{{ b.source }} &rarr; {{ b.destination }}</td>
+                  <td>{{ b.bookedCapacityKg | number }} kg</td>
+                  <td>${{ b.totalCost | number:'1.2-2' }}</td>
+                  <td><span class="cargo-type-badge">{{ b.cargoType }}</span></td>
+                  <td>
+                    <span class="status-badge" [class]="b.status.toLowerCase()">
+                      {{ b.status }}
+                    </span>
+                    <p *ngIf="b.status === 'REJECTED' && b.rejectionReason" class="rejection-text-small">
+                      Reason: "{{ b.rejectionReason }}"
+                    </p>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 4. Transit logs -->
+        <div class="details-section">
+          <h4>Transit updates & Checkpoints</h4>
+          <div *ngIf="trip.trackingUpdates.length === 0" class="empty-detail-state">
+            <p>No transit updates have been posted by the transporter yet.</p>
+          </div>
+          <div class="admin-timeline" *ngIf="trip.trackingUpdates.length > 0">
+            <div class="timeline-scroll">
+              <div class="timeline-step" *ngFor="let u of trip.trackingUpdates">
+                <div class="timeline-badge"></div>
+                <div class="timeline-panel">
+                  <div class="timeline-heading">
+                    <span class="booking-tag">Booking #{{ u.bookingId }}</span>
+                    <strong>{{ u.currentLocation }}</strong>
+                    <span class="time-meta">({{ u.timestamp | date:'medium' }})</span>
+                  </div>
+                  <div class="timeline-body">
+                    <p>{{ u.statusMessage }}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button (click)="selectedTrip.set(null)" class="btn-cancel">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
