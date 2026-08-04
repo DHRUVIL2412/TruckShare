@@ -196,7 +196,7 @@
                     {{ stop.location }} (+{{ stop.distanceFromPreviousKm }} km)<span *ngIf="!last">, </span>
                   </span>
                 </p>
-                <p>Rate: <span class="rate-lbl">${{ journey.ratePerKm | number:'1.2-2' }}/km</span> (Distance: {{ journey.distanceKm }} km)</p>
+                <p>Rate: <span class="rate-lbl">₹{{ journey.ratePerKm | number:'1.2-2' }}/km</span> (Distance: {{ journey.distanceKm }} km)</p>
                 <div class="capacity-bar-wrapper">
                   <div class="capacity-labels">
                     <span>Available: {{ journey.availableCapacityKg }} kg</span>

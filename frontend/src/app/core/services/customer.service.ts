@@ -1,13 +1,14 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
 import { RouteDto, BookingDto, TrackingUpdateDto } from './transporter.service';
 
 @Injectable({
   providedIn: 'root'
 })
 export class CustomerService {
-  private readonly apiUrl = 'http://localhost:8080/api/customer';
+  private readonly apiUrl = `${environment.apiBaseUrl}/api/customer`;
 
   constructor(private http: HttpClient) {}
 

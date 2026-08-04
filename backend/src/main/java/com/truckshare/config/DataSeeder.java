@@ -1,12 +1,24 @@
 package com.truckshare.config;
 
-import com.truckshare.entity.*;
-import com.truckshare.repository.*;
+import com.truckshare.entity.Role;
+import com.truckshare.entity.Route;
+import com.truckshare.entity.RouteStop;
+import com.truckshare.entity.TransporterDoc;
+import com.truckshare.entity.Truck;
+import com.truckshare.entity.User;
+import com.truckshare.entity.VerificationStatus;
+import com.truckshare.repository.RouteRepository;
+import com.truckshare.repository.TransporterDocRepository;
+import com.truckshare.repository.TruckRepository;
+import com.truckshare.repository.UserRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+
 import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.List;
 
 @Component
 public class DataSeeder implements CommandLineRunner {
@@ -31,95 +43,122 @@ public class DataSeeder implements CommandLineRunner {
 
     @Override
     @Transactional
-    public void run(String... args) throws Exception {
-        // 1. Seed Admin (if not present - handled here or in UserService, let's ensure it's seeded here)
-        if (!userRepository.existsByEmail("admin@truckshare.com")) {
-            User admin = User.builder()
-                    .email("admin@truckshare.com")
-                    .password(passwordEncoder.encode("adminpassword"))
-                    .role(Role.ADMIN)
-                    .verificationStatus(VerificationStatus.APPROVED)
-                    .build();
-            userRepository.save(admin);
+    public void run(String... args) {
+
+        seedAdmin();
+        seedApprovedTransporter();
+        seedPendingTransporter();
+        seedCustomer();
+    }
+
+    private void seedAdmin() {
+
+        if (userRepository.existsByEmail("admin@cargolink.com")) {
+            return;
         }
 
-        // 2. Seed default approved Transporter
-        if (!userRepository.existsByEmail("transporter@truckshare.com")) {
-            User transporter = User.builder()
-                    .email("transporter@truckshare.com")
-                    .password(passwordEncoder.encode("transporterpassword"))
-                    .role(Role.TRANSPORTER)
-                    .verificationStatus(VerificationStatus.APPROVED)
-                    .build();
-            User savedTransporter = userRepository.save(transporter);
+        User admin = User.builder()
+                .email("admin@cargolink.com")
+                .password(passwordEncoder.encode("admin123"))
+                .role(Role.ADMIN)
+                .verificationStatus(VerificationStatus.APPROVED)
+                .build();
 
-            // Transporter document
-            TransporterDoc doc = TransporterDoc.builder()
-                    .userId(savedTransporter.getId())
-                    .licenseNumber("CDL-555-FED")
-                    .verificationDocUrl("https://licensing.gov/docs/transporter_555.pdf")
-                    .status(VerificationStatus.APPROVED)
-                    .build();
-            docRepository.save(doc);
+        userRepository.save(admin);
+    }
 
-            // Transporter Truck
-            Truck truck = Truck.builder()
-                    .transporterId(savedTransporter.getId())
-                    .registrationNumber("CA-FLIGHT-101")
-                    .vehicleType("Refrigerated Box")
-                    .totalCapacityKg(12000.0)
-                    .build();
-            Truck savedTruck = truckRepository.save(truck);
+    private void seedApprovedTransporter() {
 
-            // Transporter Published Route
-            java.util.List<RouteStop> stops = java.util.Arrays.asList(
-                new RouteStop("Bakersfield", 180),
-                new RouteStop("Fresno", 170),
-                new RouteStop("San Francisco", 265)
-            );
-
-            Route route = Route.builder()
-                    .truckId(savedTruck.getId())
-                    .source("Los Angeles")
-                    .destination("San Francisco")
-                    .departureDate(LocalDate.now().plusDays(5))
-                    .totalCapacityKg(12000.0)
-                    .availableCapacityKg(12000.0)
-                    .ratePerKm(1.50)
-                    .stops(stops)
-                    .distanceKm(615)
-                    .build();
-            routeRepository.save(route);
+        if (userRepository.existsByEmail("transporter@gmail.com")) {
+            return;
         }
 
-        // 3. Seed pending Transporter for Admin dashboard testing
-        if (!userRepository.existsByEmail("pending_transporter@truckshare.com")) {
-            User transporter = User.builder()
-                    .email("pending_transporter@truckshare.com")
-                    .password(passwordEncoder.encode("pendingpassword"))
-                    .role(Role.TRANSPORTER)
-                    .verificationStatus(VerificationStatus.PENDING)
-                    .build();
-            User savedTransporter = userRepository.save(transporter);
+        User transporter = User.builder()
+                .email("transporter@gmail.com")
+                .password(passwordEncoder.encode("transporter123"))
+                .role(Role.TRANSPORTER)
+                .verificationStatus(VerificationStatus.APPROVED)
+                .build();
 
-            TransporterDoc doc = TransporterDoc.builder()
-                    .userId(savedTransporter.getId())
-                    .licenseNumber("CDL-888-PENDING")
-                    .verificationDocUrl("https://licensing.gov/docs/transporter_pending.pdf")
-                    .status(VerificationStatus.PENDING)
-                    .build();
-            docRepository.save(doc);
+        User savedTransporter = userRepository.save(transporter);
+
+        TransporterDoc document = TransporterDoc.builder()
+                .userId(savedTransporter.getId())
+                .licenseNumber("GJ01TR2026")
+                .verificationDocUrl("http://localhost:8080/files/verification-docs/transporter_license.pdf")
+                .status(VerificationStatus.APPROVED)
+                .build();
+
+        docRepository.save(document);
+
+        Truck truck = Truck.builder()
+                .transporterId(savedTransporter.getId())
+                .registrationNumber("GJ01AB1234")
+                .vehicleType("Container Truck")
+                .totalCapacityKg(15000.0)
+                .build();
+
+        Truck savedTruck = truckRepository.save(truck);
+
+        List<RouteStop> stops = Arrays.asList(
+                new RouteStop("Vadodara", 110),
+                new RouteStop("Anand", 45),
+                new RouteStop("Ahmedabad", 100)
+        );
+
+        Route route = Route.builder()
+                .truckId(savedTruck.getId())
+                .source("Surat")
+                .destination("Ahmedabad")
+                .departureDate(LocalDate.now().plusDays(3))
+                .totalCapacityKg(15000.0)
+                .availableCapacityKg(15000.0)
+                .ratePerKm(18.50)
+                .distanceKm(270)
+                .stops(stops)
+                .build();
+
+        routeRepository.save(route);
+    }
+
+    private void seedPendingTransporter() {
+
+        if (userRepository.existsByEmail("pendingtransporter@gmail.com")) {
+            return;
         }
 
-        // 4. Seed default Customer
-        if (!userRepository.existsByEmail("customer@truckshare.com")) {
-            User customer = User.builder()
-                    .email("customer@truckshare.com")
-                    .password(passwordEncoder.encode("customerpassword"))
-                    .role(Role.CUSTOMER)
-                    .verificationStatus(VerificationStatus.APPROVED)
-                    .build();
-            userRepository.save(customer);
+        User transporter = User.builder()
+                .email("pendingtransporter@gmail.com")
+                .password(passwordEncoder.encode("pending123"))
+                .role(Role.TRANSPORTER)
+                .verificationStatus(VerificationStatus.PENDING)
+                .build();
+
+        User savedTransporter = userRepository.save(transporter);
+
+        TransporterDoc document = TransporterDoc.builder()
+                .userId(savedTransporter.getId())
+                .licenseNumber("MH12TR9876")
+                .verificationDocUrl("http://localhost:8080/files/verification-docs/pending_license.pdf")
+                .status(VerificationStatus.PENDING)
+                .build();
+
+        docRepository.save(document);
+    }
+
+    private void seedCustomer() {
+
+        if (userRepository.existsByEmail("customer@gmail.com")) {
+            return;
         }
+
+        User customer = User.builder()
+                .email("customer@gmail.com")
+                .password(passwordEncoder.encode("customer123"))
+                .role(Role.CUSTOMER)
+                .verificationStatus(VerificationStatus.APPROVED)
+                .build();
+
+        userRepository.save(customer);
     }
 }

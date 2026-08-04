@@ -57,15 +57,16 @@
         </div>
 
         <div class="form-group">
-          <label for="verificationDocUrl">Verification Document URL</label>
+          <label for="verificationDoc">Verification Document (PDF)</label>
           <input
-            type="text"
-            id="verificationDocUrl"
-            name="verificationDocUrl"
-            [(ngModel)]="verificationDocUrl"
+            type="file"
+            id="verificationDoc"
+            name="verificationDoc"
+            accept=".pdf,application/pdf"
             required
-            placeholder="https://example.com/docs/license.pdf"
+            (change)="onFileSelected($event)"
           />
+          <small *ngIf="verificationFile">Selected file: {{ verificationFile.name }}</small>
         </div>
       </div>
 

@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { TransporterService, TruckDto, RouteDto, BookingDto, RouteStopDto } from '../../core/services/transporter.service';
 import { AuthService } from '../../core/services/auth.service';
 import { SharedService, TrackingUpdate } from '../../core/services/shared.service';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-transporter',
@@ -63,7 +64,8 @@ export class TransporterComponent implements OnInit, OnDestroy {
 
   setupWebSocket(): void {
     try {
-      this.socket = new WebSocket('ws://localhost:8080/ws-updates');
+      const websocketUrl = `${environment.websocketBaseUrl}/ws-updates`;
+      this.socket = new WebSocket(websocketUrl);
       this.socket.onmessage = (event) => {
         if (event.data === 'update') {
           this.loadAll();

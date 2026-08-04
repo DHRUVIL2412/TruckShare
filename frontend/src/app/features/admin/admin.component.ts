@@ -1,10 +1,12 @@
 import { Component, OnInit, OnDestroy, signal } from '@angular/core';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminService, TransporterDocDto, User, Truck, TripDetailsDto } from '../../core/services/admin.service';
 import { BookingDto } from '../../core/services/transporter.service';
 import { AuthService } from '../../core/services/auth.service';
 import { SharedService, TrackingUpdate } from '../../core/services/shared.service';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-admin',
@@ -46,11 +48,13 @@ export class AdminComponent implements OnInit, OnDestroy {
   
   // Trip Detail modal overlay
   selectedTrip = signal<TripDetailsDto | null>(null);
+  selectedDocumentUrl = signal<SafeResourceUrl | null>(null);
 
   constructor(
     private adminService: AdminService,
     private authService: AuthService,
-    private sharedService: SharedService
+    private sharedService: SharedService,
+    private sanitizer: DomSanitizer
   ) {}
 
   ngOnInit(): void {
@@ -66,7 +70,8 @@ export class AdminComponent implements OnInit, OnDestroy {
 
   setupWebSocket(): void {
     try {
-      this.socket = new WebSocket('ws://localhost:8080/ws-updates');
+      const websocketUrl = `${environment.websocketBaseUrl}/ws-updates`;
+      this.socket = new WebSocket(websocketUrl);
       this.socket.onmessage = (event) => {
         if (event.data === 'update') {
           this.loadData();
@@ -123,6 +128,19 @@ export class AdminComponent implements OnInit, OnDestroy {
         this.message.set(err.error || 'Failed to update verification status.');
       }
     });
+  }
+
+  openDocumentPreview(docUrl: string): void {
+    if (!docUrl) {
+        this.message.set('No verification document is available.');
+        return;
+    }
+
+    window.open(docUrl, '_blank', 'noopener,noreferrer');
+}
+
+  closeDocumentPreview(): void {
+    this.selectedDocumentUrl.set(null);
   }
 
   // 2. User Management
@@ -329,4 +347,6 @@ export class AdminComponent implements OnInit, OnDestroy {
   onLogout(): void {
     this.authService.logout();
   }
+
+  
 }

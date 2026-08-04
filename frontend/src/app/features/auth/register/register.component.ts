@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
+import { DocumentService } from '../../../core/services/document.service';
 
 @Component({
   selector: 'app-register',
@@ -15,15 +16,40 @@ export class RegisterComponent {
   email = '';
   password = '';
   role: 'CUSTOMER' | 'TRANSPORTER' = 'CUSTOMER';
-  
+
   // Transporter specific fields
   licenseNumber = '';
+  verificationFile: File | null = null;
   verificationDocUrl = '';
 
   errorMessage = signal<string | null>(null);
   isLoading = signal(false);
 
-  constructor(private authService: AuthService, private router: Router) {}
+  constructor(
+    private authService: AuthService,
+    private documentService: DocumentService,
+    private router: Router
+  ) {}
+
+  onFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+
+    if (!file) {
+      this.verificationFile = null;
+      this.errorMessage.set('Please choose a PDF document for verification.');
+      return;
+    }
+
+    if (file.type !== 'application/pdf') {
+      this.verificationFile = null;
+      this.errorMessage.set('Only PDF files are allowed for verification.');
+      return;
+    }
+
+    this.verificationFile = file;
+    this.errorMessage.set(null);
+  }
 
   onSubmit(): void {
     if (!this.email || !this.password || !this.role) {
@@ -31,8 +57,8 @@ export class RegisterComponent {
       return;
     }
 
-    if (this.role === 'TRANSPORTER' && (!this.licenseNumber || !this.verificationDocUrl)) {
-      this.errorMessage.set('Please fill in license number and verification document URL.');
+    if (this.role === 'TRANSPORTER' && (!this.licenseNumber || !this.verificationFile)) {
+      this.errorMessage.set('Please fill in the license number and upload a PDF verification document.');
       return;
     }
 
@@ -47,22 +73,39 @@ export class RegisterComponent {
 
     if (this.role === 'TRANSPORTER') {
       payload.licenseNumber = this.licenseNumber;
-      payload.verificationDocUrl = this.verificationDocUrl;
     }
 
-    this.authService.register(payload).subscribe({
-      next: (res) => {
-        this.isLoading.set(false);
-        if (res.role === 'TRANSPORTER') {
-          this.router.navigate(['/pending-verification']);
-        } else {
-          this.router.navigate(['/customer']);
+    const register = () => {
+      this.authService.register(payload).subscribe({
+        next: (res) => {
+          this.isLoading.set(false);
+          if (res.role === 'TRANSPORTER') {
+            this.router.navigate(['/pending-verification']);
+          } else {
+            this.router.navigate(['/customer']);
+          }
+        },
+        error: (err) => {
+          this.isLoading.set(false);
+          this.errorMessage.set(err.status === 400 ? 'Email is already in use.' : 'Registration failed. Please try again.');
         }
-      },
-      error: (err) => {
-        this.isLoading.set(false);
-        this.errorMessage.set(err.status === 400 ? 'Email is already in use.' : 'Registration failed. Please try again.');
-      }
-    });
+      });
+    };
+
+    if (this.role === 'TRANSPORTER' && this.verificationFile) {
+      this.documentService.uploadPdf(this.verificationFile).subscribe({
+        next: (docUrl) => {
+          payload.verificationDocUrl = docUrl;
+          register();
+        },
+        error: () => {
+          this.isLoading.set(false);
+          this.errorMessage.set('Document upload failed. Please try a different PDF file.');
+        }
+      });
+      return;
+    }
+
+    register();
   }
 }

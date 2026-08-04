@@ -196,14 +196,68 @@
   font-family: monospace;
 }
 
-.doc-link {
+.doc-link-button {
+  background: transparent;
+  border: none;
   color: #818cf8;
   text-decoration: none;
   font-weight: 500;
+  cursor: pointer;
+  padding: 0;
 }
 
-.doc-link:hover {
+.doc-link-button:hover {
   text-decoration: underline;
+}
+
+.pdf-viewer-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 1000;
+}
+
+.pdf-viewer-card {
+  width: min(900px, 100%);
+  height: min(85vh, 800px);
+  background: #0f172a;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+
+.pdf-viewer-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.pdf-viewer-header h3 {
+  margin: 0;
+  font-size: 16px;
+  color: #f8fafc;
+}
+
+.btn-close-viewer {
+  background: transparent;
+  border: none;
+  color: #cbd5e1;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.pdf-viewer-frame {
+  width: 100%;
+  height: calc(100% - 56px);
+  border: none;
+  background: #ffffff;
 }
 
 .status-badge {

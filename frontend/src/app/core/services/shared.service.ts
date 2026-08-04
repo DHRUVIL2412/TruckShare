@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
 
 export interface TrackingUpdate {
   id: number;
@@ -14,8 +15,8 @@ export interface TrackingUpdate {
   providedIn: 'root'
 })
 export class SharedService {
-  private trackingApiUrl = 'http://localhost:8080/api/shared/tracking';
-  private suggestApiUrl = 'http://localhost:8080/api/shared/locations';
+  private trackingApiUrl = `${environment.apiBaseUrl}/api/shared/tracking`;
+  private suggestApiUrl = `${environment.apiBaseUrl}/api/shared/locations`;
 
   constructor(private http: HttpClient) {}
 

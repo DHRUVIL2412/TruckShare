@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
 import { TruckDto, RouteDto, BookingDto, TrackingUpdateDto } from './transporter.service';
 
 export interface TransporterDocDto {
@@ -38,7 +39,7 @@ export interface TripDetailsDto {
   providedIn: 'root'
 })
 export class AdminService {
-  private readonly apiUrl = 'http://localhost:8080/api/admin';
+  private readonly apiUrl = `${environment.apiBaseUrl}/api/admin`;
 
   constructor(private http: HttpClient) {}
 

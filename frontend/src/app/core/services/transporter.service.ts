@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
 
 export interface TruckDto {
   id?: number;
@@ -55,7 +56,7 @@ export interface TrackingUpdateDto {
   providedIn: 'root'
 })
 export class TransporterService {
-  private readonly apiUrl = 'http://localhost:8080/api/transporter';
+  private readonly apiUrl = `${environment.apiBaseUrl}/api/transporter`;
 
   constructor(private http: HttpClient) {}
 

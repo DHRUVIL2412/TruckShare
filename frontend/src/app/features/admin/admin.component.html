@@ -59,7 +59,7 @@
               <td>{{ item.email }}</td>
               <td><code>{{ item.licenseNumber }}</code></td>
               <td>
-                <a [href]="item.verificationDocUrl" target="_blank" class="doc-link">View Document</a>
+                <button type="button" class="doc-link-button" (click)="openDocumentPreview(item.verificationDocUrl)">Preview PDF</button>
               </td>
               <td>
                 <span class="status-badge" [class]="item.status.toLowerCase()">
@@ -80,6 +80,21 @@
         </table>
       </div>
     </section>
+
+    <div class="pdf-viewer-overlay" *ngIf="selectedDocumentUrl()" (click)="closeDocumentPreview()">
+      <div class="pdf-viewer-card" (click)="$event.stopPropagation()">
+        <div class="pdf-viewer-header">
+          <h3>Verification Document Preview</h3>
+          <button type="button" class="btn-close-viewer" (click)="closeDocumentPreview()">&times;</button>
+        </div>
+        <iframe
+          class="pdf-viewer-frame"
+          [src]="selectedDocumentUrl()"
+          title="Verification PDF Preview"
+          type="application/pdf"
+        ></iframe>
+      </div>
+    </div>
 
     <!-- TAB 2: User Management -->
     <section class="section-card" *ngIf="currentTab() === 'users'">
