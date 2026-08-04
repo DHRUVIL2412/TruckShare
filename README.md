@@ -52,14 +52,14 @@ TruckShare is a cargo space sharing and route consolidation platform. It enables
 
 ### Seeded Accounts
 *   **Admin Account**:
-    - **Email**: `admin@truckshare.com`
-    - **Password**: `adminpassword`
+    - **Email**: `admin@cargolink.com`
+    - **Password**: `admin123`
 *   **Transporter Account**:
-    - **Email**: `transporter@truckshare.com`
-    - **Password**: `transporterpassword`
+    - **Email**: `transporter@gmail.com`
+    - **Password**: `transporter123`
 *   **Customer Account**:
-    - **Email**: `customer@truckshare.com`
-    - **Password**: `customerpassword`
+    - **Email**: `customer@gmail.com`
+    - **Password**: `customer123`
 
 ---
 
